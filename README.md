@@ -1,14 +1,32 @@
-# Sistema de Gestão de Biblioteca Universitária - TP1
+# Sistema de Gestão de Biblioteca Universitária
 
 Aluno: Brice Roduit  
 Disciplina: Projeto de Bloco (PB)  
 Trilha: C# (.NET 10)
 
-- `docs/`: documento de requisitos (Markdown e PDF) e diagrama de casos de uso (SVG)
-- `src/BibliotecaTP1/`: programa standalone inicial
+## Entregas
 
-Para executar:
+| Entrega | Conteúdo | Onde |
+|---|---|---|
+| TP1 | Requisitos, casos de uso e programa standalone sem classes | tag `tp1`; `docs/brice_roduit_PB_TP1*` |
+| TP2 | Diagrama de classes, diagramas de sequência e comunicação, implementação orientada a objetos e rastreabilidade | `docs/brice_roduit_PB_TP2*`; `src/BibliotecaUniversitaria` |
+
+## Estrutura
+
+- `docs/`: documentos (Markdown e PDF) e diagramas UML (SVG)
+- `src/BibliotecaUniversitaria/`: programa de console
+  - `Dominio/`: entidades e hierarquia de usuários
+  - `Regras/`: prazo, limite e valor da multa
+  - `Servicos/`: a classe `Biblioteca`, que executa os casos de uso
+  - `Excecoes/`: exceções do sistema
+  - `Interface/`: menu, leitura do teclado e dados de exemplo
+
+## Executar
 
 ```
-dotnet run --project src/BibliotecaTP1
+dotnet run --project src/BibliotecaUniversitaria
 ```
+
+Entre com `admin` para o perfil de bibliotecário ou com uma matrícula de membro (`A20260001`,
+`A20250417`, `P10234`, `F0042`). Os dados de exemplo estão descritos na seção 7 de
+`docs/brice_roduit_PB_TP2.md`.
