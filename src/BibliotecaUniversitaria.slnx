@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="BibliotecaUniversitaria.Nucleo/BibliotecaUniversitaria.Nucleo.csproj" />
+  <Project Path="BibliotecaUniversitaria/BibliotecaUniversitaria.csproj" />
+</Solution>

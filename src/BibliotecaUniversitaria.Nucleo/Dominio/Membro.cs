@@ -16,8 +16,8 @@ public abstract class Membro : Usuario
 
     public string Matricula => Identificador;
 
-    // O bibliotecário pode suspender o cadastro.
-    public bool Ativo { get; set; }
+    // Só muda por Suspender e Reativar, chamados pela Biblioteca (UC09).
+    public bool Ativo { get; private set; }
 
     public IReadOnlyList<Emprestimo> Emprestimos => _emprestimos;
     public IReadOnlyList<Multa> Multas => _multas;
@@ -37,6 +37,10 @@ public abstract class Membro : Usuario
 
     public override bool PodeExecutar(Operacao operacao) =>
         operacao is Operacao.ConsultarAcervo or Operacao.ConsultarSituacao or Operacao.Reservar;
+
+    internal void Suspender() => Ativo = false;
+
+    internal void Reativar() => Ativo = true;
 
     internal void AdicionarEmprestimo(Emprestimo emprestimo) => _emprestimos.Add(emprestimo);
 

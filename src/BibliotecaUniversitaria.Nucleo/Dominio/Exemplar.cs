@@ -42,7 +42,7 @@ public class Exemplar
     }
 
     // UC08: o bibliotecário altera o estado e, com isso, regulariza o exemplar.
-    public void Regularizar(EstadoConservacao novoEstado)
+    internal void Regularizar(EstadoConservacao novoEstado)
     {
         if (EstaEmprestado)
         {

@@ -24,7 +24,7 @@ public class Multa
     public decimal Valor { get; }
     public bool Paga { get; private set; }
 
-    public void Pagar()
+    internal void Pagar()
     {
         if (Paga)
         {

@@ -115,9 +115,7 @@ public class Biblioteca
     public void AtualizarLivro(Usuario usuario, string isbn, string titulo, string autor)
     {
         Exigir(usuario, Operacao.ManterAcervo);
-        Livro livro = BuscarLivro(isbn);
-        livro.Titulo = titulo;
-        livro.Autor = autor;
+        BuscarLivro(isbn).AtualizarDados(titulo, autor);
     }
 
     public void RemoverLivro(Usuario usuario, string isbn)
@@ -202,8 +200,15 @@ public class Biblioteca
     {
         Exigir(usuario, Operacao.ManterMembros);
         Membro membro = BuscarMembro(matricula);
-        membro.Nome = nome;
-        membro.Ativo = ativo;
+        membro.Renomear(nome);
+        if (ativo)
+        {
+            membro.Reativar();
+        }
+        else
+        {
+            membro.Suspender();
+        }
     }
 
     public void RemoverMembro(Usuario usuario, string matricula)

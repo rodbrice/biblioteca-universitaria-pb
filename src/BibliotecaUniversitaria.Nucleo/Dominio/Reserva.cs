@@ -20,7 +20,7 @@ public class Reserva
 
     public bool EstaAtiva => Situacao == SituacaoReserva.Ativa;
 
-    public void Cancelar()
+    internal void Cancelar()
     {
         if (!EstaAtiva)
         {

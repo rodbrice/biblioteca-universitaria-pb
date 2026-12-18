@@ -3,34 +3,30 @@ namespace BibliotecaUniversitaria.Dominio;
 public class Livro
 {
     private readonly List<Exemplar> _exemplares = new();
-    private string _titulo = "";
-    private string _autor = "";
 
     public Livro(string isbn, string titulo, string autor)
     {
         Isbn = NormalizarIsbn(isbn);
-        Titulo = titulo;
-        Autor = autor;
+        AtualizarDados(titulo, autor);
     }
 
     public string Isbn { get; }
-
-    public string Titulo
-    {
-        get => _titulo;
-        set => _titulo = Obrigatorio(value, "O título");
-    }
-
-    public string Autor
-    {
-        get => _autor;
-        set => _autor = Obrigatorio(value, "O autor");
-    }
+    public string Titulo { get; private set; } = "";
+    public string Autor { get; private set; } = "";
 
     public IReadOnlyList<Exemplar> Exemplares => _exemplares;
 
+    // Confere os dois campos antes de trocar qualquer um.
+    internal void AtualizarDados(string titulo, string autor)
+    {
+        string novoTitulo = Obrigatorio(titulo, "O título");
+        string novoAutor = Obrigatorio(autor, "O autor");
+        Titulo = novoTitulo;
+        Autor = novoAutor;
+    }
+
     // Composição: o exemplar nasce dentro do livro e não existe sem ele.
-    public Exemplar AdicionarExemplar(string codigoPatrimonio, EstadoConservacao estado)
+    internal Exemplar AdicionarExemplar(string codigoPatrimonio, EstadoConservacao estado)
     {
         var exemplar = new Exemplar(codigoPatrimonio, estado, this);
         _exemplares.Add(exemplar);

@@ -12,6 +12,7 @@ using BibliotecaUniversitaria.Servicos;
 
 CultureInfo.CurrentCulture = new CultureInfo("pt-BR");
 Console.OutputEncoding = Encoding.UTF8;
+Console.InputEncoding = Encoding.UTF8;
 
 var biblioteca = new Biblioteca(new PoliticaBiblioteca());
 DadosExemplo.Carregar(biblioteca, DateOnly.FromDateTime(DateTime.Today));

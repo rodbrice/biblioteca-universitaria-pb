@@ -19,8 +19,10 @@ lista. Quando o código pediu algo que o modelo não previa, a mudança foi para
 registrada na seção 6. Os diagramas deste documento mostram o modelo já com esses ajustes, e as
 interações são as dos três cenários detalhados no TP1 (UC04, UC05 e UC03).
 
-O projeto foi renomeado de `src/BibliotecaTP1` para `src/BibliotecaUniversitaria`, porque deixa de
-ser um programa de TP e passa a ser o sistema que vai evoluir nas próximas entregas.
+O código saiu de `src/BibliotecaTP1` e foi dividido em dois projetos. `BibliotecaUniversitaria.Nucleo`
+é uma biblioteca de classes com o domínio, as regras, o serviço e as exceções.
+`BibliotecaUniversitaria` é o programa de console, que só conversa com o usuário. A divisão é o que
+torna o `internal` uma proteção de verdade (seção 5.2).
 
 ## 2. Diagrama de classes
 
@@ -48,21 +50,27 @@ mais visível. Desisti porque a RN01 e a RN03 valem para todos e a suposição S
 diferença entre os tipos ficou no cadastro, não na circulação. O prazo e o limite estão na
 `PoliticaBiblioteca`; se um dia mudarem por tipo, é ali que a mudança entra.
 
-**Composição.** `Livro` ◆ `Exemplar`: o exemplar só é criado por `Livro.AdicionarExemplar`, o
-construtor de `Exemplar` é `internal` e o exemplar sai do acervo quando o livro é removido.
+**Composição.** `Livro` ◆ `Exemplar`: o exemplar só é criado por `Livro.AdicionarExemplar`. Esse
+método e o construtor de `Exemplar` são `internal`, e o exemplar sai do acervo quando o livro é
+removido.
 
 **Associações.** `Emprestimo` liga um `Exemplar` a um `Membro`. `Reserva` liga um `Livro` a um
 `Membro`, nunca um exemplar (RN07). `Multa` pertence a um `Emprestimo`, e o membro da multa é
 derivado do empréstimo (`/Membro`). Assim a RN09 não tem como ficar inconsistente. `Exemplar`
-aponta para o `EmprestimoAtivo` (0..1), o que garante a RN05.
+aponta para o `EmprestimoAtivo` (0..1), o que garante a RN05. Nas pontas das associações estão a
+multiplicidade e o nome da propriedade que faz a navegação no código (`Livro.Exemplares`,
+`Exemplar.Livro`, `Membro.Emprestimos` e assim por diante).
 
 ### 2.2 Serviço, regras, interface e exceções
 
 ![Diagrama de classes de serviço e exceções](brice_roduit_PB_TP2_classes_servicos.svg)
 
+- As molduras tracejadas são os dois projetos. O console só enxerga o que o Nucleo deixa
+  público.
 - `Biblioteca` guarda os registros e tem um método para cada caso de uso. Todo método público
   que altera dados recebe o `Usuario` que pede a operação e chama `Exigir`, que usa o
-  `PodeExecutar` polimórfico.
+  `PodeExecutar` polimórfico. A exceção é `CadastrarBibliotecario`, usado só na carga inicial,
+  porque ainda não existe um bibliotecário para autorizar o primeiro.
 - `PoliticaBiblioteca` concentra o prazo de 14 dias, o limite de 3 empréstimos e a multa de
   R$ 2,00 por dia (RNF10, S01).
 - `MenuConsole` só conversa com o usuário. `Leitura` traz as funções de leitura do TP1.
@@ -98,7 +106,8 @@ possa comparar um com o outro.
 ![Sequência do empréstimo](brice_roduit_PB_TP2_seq_emprestimo.svg)
 
 As verificações 1.4 a 1.6 são todas feitas antes de decidir, como manda o fluxo alternativo do
-UC04. Se alguma falhar, nada é criado e o menu mostra todos os motivos.
+UC04. Se alguma falhar, nada é criado e o menu mostra todos os motivos. Em 1.11 e 1.12, se o membro
+tinha reserva ativa do livro, ela passa a Atendida (D2).
 
 ### 3.2 UC05 Realizar devolução, com UC06
 
@@ -140,29 +149,39 @@ entidade fiquem num lugar só.
 ### 5.1 Estrutura
 
 ```
-src/BibliotecaUniversitaria/
-  Program.cs                 ponto de entrada
-  Dominio/                   Usuario, Bibliotecario, Membro, Aluno, Professor, Funcionario,
+src/
+  BibliotecaUniversitaria.slnx
+  BibliotecaUniversitaria.Nucleo/      biblioteca de classes
+    Dominio/                 Usuario, Bibliotecario, Membro, Aluno, Professor, Funcionario,
                              Livro, Exemplar, Emprestimo, Reserva, Multa, Enumeracoes
-  Regras/                    PoliticaBiblioteca
-  Servicos/                  Biblioteca
-  Excecoes/                  RegraNegocioException, EntidadeNaoEncontradaException,
+    Regras/                  PoliticaBiblioteca
+    Servicos/                Biblioteca
+    Excecoes/                RegraNegocioException, EntidadeNaoEncontradaException,
                              AcessoNegadoException
-  Interface/                 MenuConsole, Leitura, DadosExemplo
+  BibliotecaUniversitaria/             console (referencia o Nucleo)
+    Program.cs               ponto de entrada
+    Interface/               MenuConsole, Leitura, DadosExemplo
 ```
 
 ### 5.2 Encapsulamento e visibilidade
 
+A regra é: o console lê qualquer dado, mas só altera algo pela `Biblioteca`, que confere a
+permissão antes.
+
+- Nenhuma propriedade do domínio tem `set` público. As que não mudam (ISBN, código de patrimônio,
+  matrícula, datas do empréstimo) só têm `get`. As que mudam têm `private set` e mudam por um
+  método com nome de regra: `Renomear`, `Suspender`, `Reativar`, `AtualizarDados`, `Regularizar`,
+  `Encerrar`, `Cancelar`, `Pagar`.
+- Esses métodos, e os que ligam objetos (`AdicionarExemplar`, `RegistrarEmprestimo`,
+  `AdicionarMulta`, `MarcarAtendida`), são `internal`. Como o domínio e a `Biblioteca` estão no
+  projeto Nucleo e o menu está em outro, o menu não consegue chamá-los. Testei isso: um arquivo no
+  console tentando `livro.Titulo = ...`, `membro.Ativo = false`, `multa.Pagar()` e outras cinco
+  alterações não compilou (erros CS0200 e CS1061 em todas as oito linhas).
 - As listas internas são `private readonly` e saem como `IReadOnlyList`. Quem está de fora lê,
   mas não consegue adicionar nem remover.
-- Os atributos que não mudam (ISBN, código de patrimônio, matrícula, datas do empréstimo) só têm
-  `get`. Os que mudam por uma operação (estado do exemplar, data de devolução, situação da reserva,
-  multa paga) têm `private set` e mudam por um método com nome de regra (`Regularizar`, `Encerrar`,
-  `Cancelar`, `Pagar`).
-- Os métodos que só a `Biblioteca` deve chamar, como `RegistrarEmprestimo`, `AdicionarMulta` e
-  `MarcarAtendida`, são `internal`. `MatriculaValida` é `protected`.
-- Nome, título e autor passam por validação no `set`. Um objeto não nasce com dado obrigatório
-  vazio.
+- `MatriculaValida` e `PrefixoComDigitos` são `protected`: servem só às subclasses de `Membro`.
+- Nome, título e autor são validados no método que os altera. `AtualizarDados` confere os dois
+  campos antes de trocar qualquer um, para não deixar o livro pela metade.
 
 ### 5.3 Exceções nos pontos críticos
 
@@ -192,30 +211,37 @@ src/BibliotecaUniversitaria/
 
 ### 6.1 Classe por classe
 
+Caminhos relativos a `src/BibliotecaUniversitaria.Nucleo/` (N) e `src/BibliotecaUniversitaria/` (C).
+
 | Classe do diagrama | Arquivo | Situação |
 |---|---|---|
-| Usuario | `Dominio/Usuario.cs` | Conforme |
-| Bibliotecario | `Dominio/Bibliotecario.cs` | Ajustado (D7) |
-| Membro | `Dominio/Membro.cs` | Ajustado (D6) |
-| Aluno, Professor, Funcionario | `Dominio/Aluno.cs`, `Professor.cs`, `Funcionario.cs` | Ajustado (D6) |
-| Livro | `Dominio/Livro.cs` | Conforme |
-| Exemplar | `Dominio/Exemplar.cs` | Ajustado (D3) |
-| Emprestimo | `Dominio/Emprestimo.cs` | Conforme |
-| Reserva | `Dominio/Reserva.cs` | Ajustado (D2) |
-| Multa | `Dominio/Multa.cs` | Ajustado (D4) |
-| EstadoConservacao, TipoMembro, SituacaoReserva, Operacao | `Dominio/Enumeracoes.cs` | SituacaoReserva incluída (D2) |
-| PoliticaBiblioteca | `Regras/PoliticaBiblioteca.cs` | Conforme |
-| Biblioteca | `Servicos/Biblioteca.cs` | Ajustado (D5) |
-| RegraNegocioException, EntidadeNaoEncontradaException, AcessoNegadoException | `Excecoes/` | Conforme |
-| MenuConsole | `Interface/MenuConsole.cs` | Ajustado (D1, D8) |
-| Leitura | `Interface/Leitura.cs` | Incluída (D1) |
-| DadosExemplo | `Interface/DadosExemplo.cs` | Incluída (D9) |
+| Usuario | N `Dominio/Usuario.cs` | Ajustado (D11) |
+| Bibliotecario | N `Dominio/Bibliotecario.cs` | Ajustado (D7) |
+| Membro | N `Dominio/Membro.cs` | Ajustado (D6, D10, D11) |
+| Aluno, Professor, Funcionario | N `Dominio/Aluno.cs`, `Professor.cs`, `Funcionario.cs` | Ajustado (D6) |
+| Livro | N `Dominio/Livro.cs` | Ajustado (D10, D11) |
+| Exemplar | N `Dominio/Exemplar.cs` | Ajustado (D3, D11) |
+| Emprestimo | N `Dominio/Emprestimo.cs` | Conforme |
+| Reserva | N `Dominio/Reserva.cs` | Ajustado (D2, D11) |
+| Multa | N `Dominio/Multa.cs` | Ajustado (D4, D11) |
+| EstadoConservacao, TipoMembro, SituacaoReserva, Operacao | N `Dominio/Enumeracoes.cs` | SituacaoReserva incluída (D2) |
+| PoliticaBiblioteca | N `Regras/PoliticaBiblioteca.cs` | Conforme |
+| Biblioteca | N `Servicos/Biblioteca.cs` | Ajustado (D5, D10) |
+| RegraNegocioException, EntidadeNaoEncontradaException, AcessoNegadoException | N `Excecoes/` | Conforme |
+| MenuConsole | C `Interface/MenuConsole.cs` | Ajustado (D1, D8) |
+| Leitura | C `Interface/Leitura.cs` | Incluída (D1) |
+| DadosExemplo | C `Interface/DadosExemplo.cs` | Incluída (D9) |
 
 Para conferir, comparei cada compartimento do diagrama com o arquivo: atributos com propriedades
 e campos, métodos com assinaturas, visibilidade (+ - # ~) com `public`, `private`, `protected` e
-`internal`, e multiplicidades com o tipo do campo (referência, referência anulável ou lista).
-Ficaram de fora do diagrama só os `ToString` das classes do domínio e os métodos privados de
-desenho de tela do `MenuConsole`.
+`internal`, e multiplicidades com o tipo do campo (referência, referência anulável ou lista). Na
+primeira conferência faltavam membros no diagrama (D10). Depois da correção, refiz a busca membro
+a membro: todo membro não privado do código aparece nos diagramas de classes, como atributo, como
+método ou como nome de papel numa associação.
+
+Ficaram de fora, de propósito: os construtores públicos (que só repetem os atributos), os
+`ToString` sobrescritos nas entidades (o de `Usuario` aparece) e os membros privados do
+`MenuConsole`, que só desenham a tela.
 
 ### 6.2 Divergências e decisões
 
@@ -230,6 +256,9 @@ desenho de tela do `MenuConsole`.
 | D7 | O UC03 tem só o Membro como ator, mas a regra geral daria tudo ao bibliotecário | `Bibliotecario.PodeExecutar` responde `false` para `Reservar`. O bibliotecário gerencia as reservas (UC10), mas não reserva em nome do membro |
 | D8 | O fluxo A2 do UC05 diz que a data anterior à retirada é recusada e pedida de novo. A primeira versão só recusava no fim, depois de perguntar o estado | O `MenuConsole` repete a pergunta da data. A `Biblioteca` mantém a verificação, porque não pode depender da interface |
 | D9 | Sem persistência, o programa abriria vazio e cada teste exigiria cadastrar tudo | Incluí `DadosExemplo` no diagrama de serviço, marcada como apoio. Sai quando houver banco (RNF04) |
+| D10 | A primeira versão do diagrama não tinha `Livro.Exemplares`, `Membro.Emprestimos`, `Membro.Multas`, `Membro.PrefixoComDigitos` e `Biblioteca.CadastrarBibliotecario`, nem os nomes de papel nas associações. O relatório dizia que só faltavam os `ToString` | Incluí tudo no diagrama e refiz a conferência membro a membro (6.1) |
+| D11 | `Usuario.Nome`, `Membro.Ativo`, `Livro.Titulo` e `Livro.Autor` tinham `set` público, e `Exemplar.Regularizar`, `Reserva.Cancelar`, `Multa.Pagar` e `Livro.AdicionarExemplar` eram públicos. Qualquer código podia suspender um membro, renomear um livro ou dar uma multa por paga sem passar pela permissão da `Biblioteca`. `Livro.AdicionarExemplar` chamado direto ainda deixava o exemplar fora do índice. E, com tudo num projeto só, `internal` não impedia o menu de chamar nada | `set` privado e métodos `internal` com nome de regra (`Renomear`, `Suspender`, `Reativar`, `AtualizarDados`). Separei o projeto Nucleo do console. O diagrama mostra a nova visibilidade e os dois projetos |
+| D12 | O diagrama de sequência do UC04 não mostrava a reserva do membro passando a Atendida, que a D2 descreve e o código faz | Incluí as mensagens 1.11 e 1.12 nos diagramas de sequência e de comunicação do UC04 |
 
 ### 6.3 O que ainda não está coberto
 
@@ -245,7 +274,7 @@ desenho de tela do `MenuConsole`.
 dotnet run --project src/BibliotecaUniversitaria
 ```
 
-O `dotnet build` terminou com 0 avisos e 0 erros. Ao abrir, o programa carrega estes dados:
+O `dotnet build` terminou com 0 avisos e 0 erros. No Rider, abra `src/BibliotecaUniversitaria.slnx`. Ao abrir, o programa carrega estes dados:
 
 | Login / matrícula | Quem | Situação inicial |
 |---|---|---|
